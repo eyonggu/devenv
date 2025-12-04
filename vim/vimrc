@@ -160,6 +160,8 @@ Plug 'prabirshrestha/vim-lsp'
 
 Plug 'morhetz/gruvbox'
 
+Plug 'airblade/vim-gitgutter'
+
 Plug 'fatih/vim-go', { 'do': ':GoUpdateBinaries' }
 call plug#end()
 
