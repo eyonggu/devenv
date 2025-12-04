@@ -17,9 +17,13 @@ set wildignore+=*.ko,*.mod.c,*.order,modules.builtin
 augroup linuxsty
     autocmd!
 
-    autocmd FileType c,cpp call s:LinuxFormatting()
-    autocmd FileType c,cpp call s:LinuxKeywords()
-    autocmd FileType c,cpp call s:LinuxHighlighting()
+    "EYONGGU: Don't touch cpp files
+    "autocmd FileType c,cpp call s:LinuxFormatting()
+    "autocmd FileType c,cpp call s:LinuxKeywords()
+    "autocmd FileType c,cpp call s:LinuxHighlighting()
+    autocmd FileType c call s:LinuxFormatting()
+    autocmd FileType c call s:LinuxKeywords()
+    autocmd FileType c call s:LinuxHighlighting()
     autocmd FileType diff,kconfig setlocal tabstop=8
 augroup END
 
