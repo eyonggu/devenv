@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #check necessary utilities
-bins=(fzf rg ccls ctags)
+bins=(fzf rg ccls ctags rust-analyzer)
 for b in ${bins[@]}; do
     if ! command -v ${b} &> /dev/null; then
         echo "Please install ${b} first!"

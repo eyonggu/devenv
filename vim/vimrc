@@ -162,6 +162,7 @@ Plug 'morhetz/gruvbox'
 
 Plug 'airblade/vim-gitgutter'
 
+Plug 'rust-lang/rust.vim'
 Plug 'fatih/vim-go', { 'do': ':GoUpdateBinaries' }
 call plug#end()
 
@@ -226,12 +227,34 @@ if executable('ccls')
     nnoremap <silent> <leader>gr :LspReferences<CR>
 endif
 
+if executable('rust-analyzer')
+  au User lsp_setup call lsp#register_server({
+        \ 'name': 'rust-analyzer',
+        \ 'cmd': {server_info->['rust-analyzer']},
+        \ 'allowlist': ['rust'],
+        \ })
+endif
+
 "fzf"
 nnoremap <silent> <C-P> :FZF<CR>
 nnoremap <silent> <Leader>rg :Rg -w <C-R><C-W><CR>
 nnoremap <silent> <Leader>be :Buffers<CR>
 ""all arguments are passed directly to rg process (https://github.com/junegunn/fzf.vim/issues/838)
 command! -bang -nargs=* Rg call fzf#vim#grep("rg --column --line-number --no-heading --color=always --smart-case ".<q-args>, 1, fzf#vim#with_preview(), <bang>0)
+let g:fzf_layout = { 'down': '~40%' }
+
+" An action can be a reference to a function that processes selected lines
+function! s:build_quickfix_list(lines)
+  call setqflist(map(copy(a:lines), '{ "filename": v:val, "lnum": 1 }'))
+  copen
+  cc
+endfunction
+
+let g:fzf_action = {
+  \ 'ctrl-q': function('s:build_quickfix_list'),
+  \ 'ctrl-t': 'tab split',
+  \ 'ctrl-x': 'split',
+  \ 'ctrl-v': 'vsplit' }
 
 "Airline
 let g:airline#extensions#tabline#enabled = 1
@@ -264,3 +287,5 @@ autocmd BufRead *.py set smartindent cinwords=if,elif,else,for,while,try,except,
 autocmd BufNewFile,BufRead /repo/eyonggu/rcs-*/*.c,/repo/eyonggu/rcs-*/*.h setlocal cindent shiftwidth=8 noexpandtab softtabstop=8 textwidth=79
 
 autocmd vimenter * ++nested colorscheme gruvbox
+
+
