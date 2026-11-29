@@ -1,5 +1,5 @@
 """""""""""""""""""""""""""""""""""""
-" Golbal options/features
+" Global options/features
 """"""""""""""""""""""""""""""""""""""
 set nocompatible
 set number
@@ -20,21 +20,8 @@ syntax on
 "enable file type dection
 filetype plugin indent on
 
-
 """"""""""""""""""""""""""""""""""""""
-"Colors
-" :help hi
-""""""""""""""""""""""""""""""""""""""
-"colorscheme desert
-set background=dark
-"default is bad in MobaXterm
-"color names: https://vim.fandom.com/wiki/Xterm256_color_names_for_console_Vim
-hi Search ctermbg=21
-"" make the preview-window more readable
-hi Pmenu ctermfg=NONE ctermbg=236 cterm=NONE guifg=NONE guibg=#64666d gui=NONE
-
-""""""""""""""""""""""""""""""""""""""
-"INCIDENT SETTING
+"INDENT SETTING
 """"""""""""""""""""""""""""""""""""""
 "use cindent stead of autoindent
 set cindent shiftwidth=4
@@ -49,11 +36,15 @@ set backspace=2
 """"""""""""""""""""""""""""""""""""""
 "BACKUP SETTING
 """"""""""""""""""""""""""""""""""""""
+for d in ['backup', 'undo']
+  if !isdirectory($HOME.'/.vim/'.d) | call mkdir($HOME.'/.vim/'.d, 'p', 0700) | endif
+endfor
+
 set backup
 "set nobackup
 set backupext=.bak
 "set nowritebackup
-set backupdir=~/.vim/backup
+set backupdir=$HOME/.vim/backup
 set backupcopy=yes
 
 set viminfo='20,%1,f1,<500
@@ -65,28 +56,45 @@ set history=1000
 "Persistent UNDO
 if exists("&undodir")
     set undofile                " Save undo's after file closes
-    set undodir=~/.vim/undo     " where to save undo histories
+    set undodir=$HOME/.vim/undo     " where to save undo histories
     set undolevels=1000         " How many undos
     set undoreload=10000        " number of lines to save for undo
 endif
 
+augroup au_reload_vimrc
+    autocmd!
+    autocmd BufWritePost .vimrc source ~/.vimrc
+augroup END
+
 """"""""""""""""""""""""""""""""""""""
 " Autocmd
 """"""""""""""""""""""""""""""""""""""
-" When vimrc is edited, reload it
-autocmd! bufwritepost .vimrc source ~/.vimrc
+augroup au_write
+    autocmd!
 
-"remove trailing spaces for any kind of file, shouldn't?
-"autocmd BufWritePre *.cpp,*.c,*.cc,*.h,*.hh :%s/\s\+$//e
-autocmd BufWritePre * :%s/\s\+$//e
+    "remove trailing spaces for any kind of file, shouldn't?
+    "autocmd BufWritePre *.cpp,*.c,*.cc,*.h,*.hh :%s/\s\+$//e
+    autocmd BufWritePre * :%s/\s\+$//e
 
-autocmd InsertEnter * hi StatusLine ctermbg=1
-autocmd InsertLeave * hi StatusLine ctermbg=0
+augroup END
 
-au FileType qf call AdjustWindowHeight(3, 10)
+""""""""""""""""""""""""""""""""""""""
+"FileType/Language specific setting
+"""""""""""""""""""""""""""""""""""""
 function! AdjustWindowHeight(minheight, maxheight)
   exe max([min([line("$")+1, a:maxheight]), a:minheight]) . "wincmd _"
 endfunction
+
+augroup au_filetype
+    autocmd BufRead *.py set smartindent cinwords=if,elif,else,for,while,try,except,finally,def,class
+    "autocmd FileType yaml setlocal ts=2 sts=2 sw=2 expandtab
+    "autocmd Filetype go setlocal tabstop=4 shiftwidth=4 softtabstop=4
+    "autocmd FileType go nmap <Leader>i <Plug>(go-info)
+    "au filetype go inoremap <buffer> . .<C-x><C-o>
+
+    autocmd FileType qf call AdjustWindowHeight(3, 10)
+augroup END
+
 
 """"""""""""""""""""""""""""""""""""""
 "KEY MAPPING
@@ -96,27 +104,29 @@ endfunction
 " <F1> used by help
 map <F2> :cnext<CR>
 map <F3> :cpre<CR>
-map <F5> <Esc>:Tlist<CR>
-map <F9> :bo cwindow<CR>
 
-"move
+""""" move
 map <Space> <C-F>
 
+"""" windows
 map <C-j> <C-w>j
 map <C-k> <C-w>k
 map <C-h> <C-w>h
 map <C-l> <C-w>l
 map <C-_> <C-w>_
 map <C-=> <C-w>=
-
-"save & close
-" fast close
 map <C-c> :close<CR>
-" fast save
-map <Esc>s :w!<CR>
-imap <Esc>s <Esc>:w!<CR>
 
-"search & replace
+function! ToggleQuickfix()
+  if empty(filter(getwininfo(), 'v:val.quickfix'))
+    copen
+  else
+    cclose
+  endif
+endfunction
+nnoremap <silent> <F9> :call ToggleQuickfix()<CR>
+
+""""" search & replace
 "map <F3> :g/\<<C-R><C-W>\>/
 map <F1> :execute 'vimgrep /'.expand('<cword>').'/gj '.expand('%')<CR> :bo copen<CR>
 
@@ -125,7 +135,7 @@ map <Leader>s :%s/\<<C-R><C-W>\>/
 ""nnoremap [I [I:let nr = input("Which one: ")<Bar>if nr != ""<Bar>exe "silent! normal " . nr ."[\t"<Bar>endif<CR>
 ""nnoremap ]I ]I:let nr = input("Which one: ")<Bar>if nr != ""<Bar>exe "silent! normal " . nr ."]\t"<Bar>endif<CR>
 
-"copy
+""""" copy/paste
 ""use clipboard as default register (= "+y")
 set clipboard=unnamedplus
 
@@ -143,97 +153,161 @@ nmap xw :.w! $HOME/.vimxfer<CR>
 "  +Update  :PlugUpdate
 """"""""""""""""""""""""""""""""""""""
 call plug#begin()
-Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
-Plug 'junegunn/fzf.vim'
-
-Plug 'vim-airline/vim-airline'
-Plug 'vim-airline/vim-airline-themes'
-Plug 'preservim/nerdtree'
-
-Plug 'tpope/vim-fugitive'
-Plug 'ervandew/supertab'
-
-"" linter + LSP client
-Plug 'dense-analysis/ale'
-""As LSP client, vim-lsp seems better than ALE for C/C++
-Plug 'prabirshrestha/vim-lsp'
-
+" Scheme
 Plug 'morhetz/gruvbox'
 
-Plug 'airblade/vim-gitgutter'
+" Outline
+Plug 'preservim/nerdtree'
+Plug 'preservim/tagbar'
+Plug 'vim-airline/vim-airline'
+Plug 'vim-airline/vim-airline-themes'
 
+" Git
+Plug 'tpope/vim-fugitive'
+Plug 'airblade/vim-gitgutter'
+Plug 'rhysd/git-messenger.vim'
+
+" LSP client
+Plug 'prabirshrestha/vim-lsp'
+
+" Efficiency
+Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+Plug 'junegunn/fzf.vim'
+"Plug 'ervandew/supertab'
+Plug 'prabirshrestha/asyncomplete.vim'
+Plug 'prabirshrestha/asyncomplete-lsp.vim'
+Plug 'prabirshrestha/asyncomplete-buffer.vim'
+
+" Programming Languages
 Plug 'rust-lang/rust.vim'
 Plug 'fatih/vim-go', { 'do': ':GoUpdateBinaries' }
+
 call plug#end()
 
 """"""""""""""""""""""""""""""""""""""
 "PLUGIN'S SETTING
 """"""""""""""""""""""""""""""""""""""
 "NERDTree
-let NERDTreeWinPos = "right"
+let NERDTreeWinPos = "left"
 let NERDChristmasTree=0
 let NERDTreeShowHidden=0
 let g:NERDTreeDirArrowExpandable = '+'
 let g:NERDTreeDirArrowCollapsible = '~'
 let NERDTreeIgnore=['\.o$', '\.a$', '\.d$']
-" Start NERDTree. If a file is specified, move the cursor to its window.
-autocmd StdinReadPre * let s:std_in=1
-"autocmd VimEnter * NERDTree | if argc() > 0 || exists("s:std_in") | wincmd p | endif
-autocmd VimEnter * if !argc() | NERDTree | endif
+augroup au_nerdtree
+    autocmd!
+    " Start NERDTree. If a file is specified, move the cursor to its window.
+    autocmd StdinReadPre * let s:std_in=1
+    "autocmd VimEnter * NERDTree | if argc() > 0 || exists("s:std_in") | wincmd p | endif
+    autocmd VimEnter * if !argc() | NERDTree | endif
+augroup END
+nmap <F8> :NERDTree<CR>
 
-"DoxygenToolkit.vim
-let g:DoxygenToolkit_briefTag_pre = ""
 
-"EnhCommentify
-let EnhCommentifyRespectIndent = "yes"
-let EnhCommentifyPretty = "yes"
-
-"ALE"
-let g:ale_echo_msg_format = '[%linter%] %s [%severity%]'
-let g:ale_sign_error = 'X'
-let g:ale_sign_warning = 'Z'
-let g:ale_lint_on_text_changed = 'never'
-let g:ale_enabled = 0
-
-"" use ALE as default lsp for all languages except C/C++
-nnoremap <silent> <C-]> :ALEGoToDefinition<CR>
-"nnoremap K :ALEDocumentation<CR>
-"nnoremap gr :ALEFindReferences<CR>
-"nnoremap gd :ALEGoToDefinition<CR>
-"nnoremap gy :ALEGoToTypeDefinition<CR>
-"nnoremap gh :ALEHover<CR>
-
-" pylsp is only server but disabled by default
-let g:ale_linters = {
-\   'python': ['pylsp'],
-\}
-
-"" instead use <c-x><c-o> to trigger completion
-let g:ale_completion_enabled = 0
-set omnifunc=ale#completion#OmniFunc
+"Tagbar
+nmap <F5> :TagbarToggle<CR>
+let g:tagbar_sort = 0
+let g:tagbar_indent = 1
 
 "vim-lsp
-if executable('ccls')
-   au User lsp_setup call lsp#register_server({
-      \ 'name': 'ccls',
-      \ 'cmd': {server_info->['ccls']},
-      \ 'root_uri': {server_info->lsp#utils#path_to_uri(lsp#utils#find_nearest_parent_file_directory(lsp#utils#get_buffer_path(), 'compile_commands.json'))},
-      \ 'initialization_options': {'cache': {'directory': expand('~/.cache/ccls') }},
-      \ 'allowlist': ['c', 'cpp', 'objc', 'objcpp', 'cc'],
-      \ })
+augroup register_lsp_servers
+    autocmd!
 
-    nnoremap <silent> <C-]> :LspDefinition<CR>
-    nnoremap <silent> K :LspPeekDefinition<CR>
-    nnoremap <silent> <leader>gr :LspReferences<CR>
-endif
+    if executable('ccls')
+        autocmd User lsp_setup call lsp#register_server({
+            \ 'name': 'ccls',
+            \ 'cmd': {server_info -> ['ccls']},
+            \ 'root_uri': {server_info -> s:ccls_root_uri()},
+            \ 'initialization_options': {
+            \     'cache': {
+            \         'directory': expand('~/.cache/ccls')
+            \     }
+            \ },
+            \ 'allowlist': ['c', 'cpp', 'objc', 'objcpp'],
+            \ })
+    endif
 
-if executable('rust-analyzer')
-  au User lsp_setup call lsp#register_server({
-        \ 'name': 'rust-analyzer',
-        \ 'cmd': {server_info->['rust-analyzer']},
-        \ 'allowlist': ['rust'],
-        \ })
-endif
+    if executable('rust-analyzer')
+        autocmd User lsp_setup call lsp#register_server({
+            \ 'name': 'rust-analyzer',
+            \ 'cmd': {server_info -> ['rust-analyzer']},
+            \ 'allowlist': ['rust'],
+            \ })
+    endif
+augroup END
+
+
+" C/C++ project root detection
+function! s:ccls_root_uri() abort
+    let l:path = lsp#utils#get_buffer_path()
+
+    for l:marker in ['compile_commands.json', '.ccls', '.git']
+        let l:root = lsp#utils#find_nearest_parent_file_directory(
+            \ l:path, l:marker)
+
+        if !empty(l:root)
+            return lsp#utils#path_to_uri(l:root)
+        endif
+    endfor
+
+    return lsp#utils#path_to_uri(fnamemodify(l:path, ':h'))
+endfunction
+
+
+function! s:on_lsp_buffer_enabled() abort
+    setlocal omnifunc=lsp#complete
+    setlocal signcolumn=yes
+
+    if exists('+tagfunc')
+        setlocal tagfunc=lsp#tagfunc
+    endif
+
+    nmap <buffer> gd <plug>(lsp-definition)
+    nmap <buffer> gs <plug>(lsp-document-symbol-search)
+    nmap <buffer> gS <plug>(lsp-workspace-symbol-search)
+    nmap <buffer> gr <plug>(lsp-references)
+    nmap <buffer> gi <plug>(lsp-implementation)
+    nmap <buffer> gt <plug>(lsp-type-definition)
+    nmap <buffer> <leader>rn <plug>(lsp-rename)
+    nmap <buffer> [g <plug>(lsp-previous-diagnostic)
+    nmap <buffer> ]g <plug>(lsp-next-diagnostic)
+    nmap <buffer> K <plug>(lsp-hover)
+    "nnoremap <buffer> <expr><c-f> lsp#scroll(+4)
+    "nnoremap <buffer> <expr><c-d> lsp#scroll(-4)
+
+    nnoremap <silent> <leader>ws :LspWorkspaceSymbol <C-R><C-W><CR>
+    command! -buffer -nargs=1 Ltag LspWorkspaceSymbol <args>
+
+endfunction
+
+augroup lsp_buffer
+    autocmd!
+    " only for languages that has the server registered.
+    autocmd User lsp_buffer_enabled call s:on_lsp_buffer_enabled()
+augroup END
+
+"asyncomplete.vim
+let g:asyncomplete_auto_popup = 0
+
+function! s:check_back_space() abort
+    let col = col('.') - 1
+    return !col || getline('.')[col - 1]  =~ '\s'
+endfunction
+
+inoremap <silent><expr> <TAB>
+  \ pumvisible() ? "\<C-n>" :
+  \ <SID>check_back_space() ? "\<TAB>" :
+  \ asyncomplete#force_refresh()
+inoremap <expr><S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
+
+"asyncomplete-buffer.vim"
+autocmd User asyncomplete_setup call asyncomplete#register_source(
+    \ asyncomplete#sources#buffer#get_source_options({
+    \ 'name': 'buffer',
+    \ 'allowlist': ['*'],
+    \ 'completor': function('asyncomplete#sources#buffer#completor'),
+    \ }))
+
 
 "fzf"
 nnoremap <silent> <C-P> :FZF<CR>
@@ -272,20 +346,24 @@ nmap <leader>0 <Plug>AirlineSelectTab0
 nmap <leader>- <Plug>AirlineSelectPrevTab
 nmap <leader>+ <Plug>AirlineSelectNextTab
 
+" Must be in the end??
 """"""""""""""""""""""""""""""""""""""
-"FileType/Language specific setting
-"""""""""""""""""""""""""""""""""""""
-autocmd BufRead *.py set smartindent cinwords=if,elif,else,for,while,try,except,finally,def,class
-"autocmd FileType yaml setlocal ts=2 sts=2 sw=2 expandtab
-"autocmd Filetype go setlocal tabstop=4 shiftwidth=4 softtabstop=4
-"autocmd FileType go nmap <Leader>i <Plug>(go-info)
-"au filetype go inoremap <buffer> . .<C-x><C-o>
-
+"Colors
+" :help hi
 """"""""""""""""""""""""""""""""""""""
-"RCS code rule
-"""""""""""""""""""""""""""""""""""""
-autocmd BufNewFile,BufRead /repo/eyonggu/rcs-*/*.c,/repo/eyonggu/rcs-*/*.h setlocal cindent shiftwidth=8 noexpandtab softtabstop=8 textwidth=79
+"colorscheme desert
+set background=dark
+"default is bad in MobaXterm
+"color names: https://vim.fandom.com/wiki/Xterm256_color_names_for_console_Vim
+hi Search ctermbg=21
+"" make the preview-window more readable
+hi Pmenu ctermfg=NONE ctermbg=236 cterm=NONE guifg=NONE guibg=#64666d gui=NONE
+augroup au_colorscheme
+    autocmd!
 
-autocmd vimenter * ++nested colorscheme gruvbox
+    autocmd InsertEnter * hi StatusLine ctermbg=1
+    autocmd InsertLeave * hi StatusLine ctermbg=0
 
+    autocmd VimEnter * ++nested colorscheme gruvbox
+augroup END
 
